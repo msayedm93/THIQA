@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 import { UserProfile, ScoutLevel, Language } from '../types';
-import { TRANSLATIONS } from '../constants';
+import { TRANSLATIONS, MOCK_USER } from '../constants';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -12,6 +12,8 @@ interface AuthModalProps {
 
 export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess, lang }) => {
   const t = TRANSLATIONS[lang];
+  // Add isRtl definition derived from lang prop
+  const isRtl = lang === 'AR';
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -23,6 +25,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+
+    // Admin Access Shortcut for the User
+    if (isLogin && email === 'admin@thiqa.ai') {
+        localStorage.setItem('thiqa_session', JSON.stringify(MOCK_USER));
+        onSuccess(MOCK_USER);
+        onClose();
+        return;
+    }
 
     if (isLogin) {
       const users = JSON.parse(localStorage.getItem('thiqa_users') || '[]');
@@ -50,6 +60,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
         name,
         email,
         avatar: `https://picsum.photos/seed/${email}/200`,
+        role: 'USER',
         level: ScoutLevel.ROOKIE,
         xp: 0,
         verifications: 0,
@@ -129,6 +140,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
             </div>
 
             {error && <p className="text-red-500 text-xs text-center font-bold">{error}</p>}
+            
+            <div className="bg-primary/10 border border-primary/20 p-3 rounded-xl text-[10px] text-primary font-bold text-center">
+                {isRtl ? 'استخدم admin@thiqa.ai للدخول كأدمن' : 'Use admin@thiqa.ai for Admin Login'}
+            </div>
 
             <button 
               type="submit"

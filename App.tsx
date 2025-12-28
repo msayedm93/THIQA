@@ -10,37 +10,34 @@ import { BusinessDetails } from './views/BusinessDetails';
 import { Community } from './views/Community';
 import { Profile } from './views/Profile';
 import { Registration } from './views/Registration';
+import { AdminDashboard } from './views/AdminDashboard';
+import { AddBusiness } from './views/AddBusiness';
 import { AuthModal } from './components/AuthModal';
 import { Language, UserProfile, Business } from './types';
 import { TRANSLATIONS } from './constants';
 
 const App: React.FC = () => {
-  const [lang, setLang] = useState<Language>('EN');
+  const [lang, setLang] = useState<Language>('AR');
   const [user, setUser] = useState<UserProfile | null>(null);
   const [activeTab, setActiveTab] = useState('home');
   const [selectedBusiness, setSelectedBusiness] = useState<Business | null>(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
 
-  // Initialize Auth and Theme from LocalStorage
   useEffect(() => {
     const savedSession = localStorage.getItem('thiqa_session');
     if (savedSession) {
       setUser(JSON.parse(savedSession));
     }
-
-    const savedTheme = localStorage.getItem('thiqa_theme') as 'dark' | 'light';
-    const initialTheme = savedTheme || 'dark';
-    setTheme(initialTheme);
-    document.documentElement.classList.toggle('dark', initialTheme === 'dark');
-    document.documentElement.classList.toggle('light', initialTheme === 'light');
+    const savedTheme = localStorage.getItem('thiqa_theme') as 'dark' | 'light' || 'dark';
+    setTheme(savedTheme);
+    document.documentElement.className = savedTheme;
   }, []);
 
   const handleSetTheme = (newTheme: 'dark' | 'light') => {
     setTheme(newTheme);
     localStorage.setItem('thiqa_theme', newTheme);
-    document.documentElement.classList.remove('dark', 'light');
-    document.documentElement.classList.add(newTheme);
+    document.documentElement.className = newTheme;
   };
 
   const handleLogout = () => {
@@ -54,8 +51,13 @@ const App: React.FC = () => {
     setActiveTab('details');
   };
 
-  const handleAuthTrigger = () => {
-    setShowAuthModal(true);
+  const handleStartVerification = (biz: Business) => {
+    if (!user) {
+      setShowAuthModal(true);
+      return;
+    }
+    setSelectedBusiness(biz);
+    setActiveTab('lab');
   };
 
   const renderContent = () => {
@@ -65,15 +67,16 @@ const App: React.FC = () => {
           business={selectedBusiness} 
           lang={lang} 
           onBack={() => setActiveTab('home')} 
+          onVerifyClick={handleStartVerification}
         />
       );
     }
 
     switch (activeTab) {
       case 'home':
-        return <Home lang={lang} onSelectBusiness={handleSelectBusiness} onRegisterClick={() => setActiveTab('registration')} />;
+        return <Home lang={lang} onSelectBusiness={handleSelectBusiness} onRegisterClick={() => setActiveTab('add_business')} />;
       case 'lab':
-        return user ? <ReviewLab lang={lang} scout={user} /> : null;
+        return user ? <ReviewLab lang={lang} scout={user} preSelectedBusiness={selectedBusiness} onComplete={() => setActiveTab('home')} /> : null;
       case 'game':
         return user ? <AuditGame lang={lang} scout={user} /> : null;
       case 'community':
@@ -84,10 +87,14 @@ const App: React.FC = () => {
         return <Leaderboard lang={lang} />;
       case 'b2b':
         return <B2BPortal lang={lang} />;
+      case 'admin':
+        return user?.role === 'ADMIN' ? <AdminDashboard lang={lang} /> : <Home lang={lang} onSelectBusiness={handleSelectBusiness} onRegisterClick={() => setActiveTab('add_business')} />;
+      case 'add_business':
+        return user ? <AddBusiness lang={lang} onComplete={() => setActiveTab('home')} /> : null;
       case 'registration':
         return <Registration lang={lang} onComplete={() => setActiveTab('b2b')} />;
       default:
-        return <Home lang={lang} onSelectBusiness={handleSelectBusiness} onRegisterClick={() => setActiveTab('registration')} />;
+        return <Home lang={lang} onSelectBusiness={handleSelectBusiness} onRegisterClick={() => setActiveTab('add_business')} />;
     }
   };
 
@@ -100,10 +107,9 @@ const App: React.FC = () => {
       setActiveTab={setActiveTab}
       theme={theme}
       setTheme={handleSetTheme}
-      onAuthTrigger={handleAuthTrigger}
+      onAuthTrigger={() => setShowAuthModal(true)}
     >
       {renderContent()}
-
       <AuthModal 
         isOpen={showAuthModal}
         onClose={() => setShowAuthModal(false)}

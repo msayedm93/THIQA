@@ -1,10 +1,10 @@
 
 import { GoogleGenAI, Type } from "@google/genai";
 
-const getAI = () => new GoogleGenAI({ apiKey: process.env.API_KEY || '' });
+// Fix: Always use this initialization pattern with direct process.env.API_KEY usage
+const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
 
 export const extractReceiptData = async (base64Image: string) => {
-  const ai = getAI();
   const response = await ai.models.generateContent({
     model: 'gemini-3-flash-preview',
     contents: {
@@ -42,8 +42,41 @@ export const extractReceiptData = async (base64Image: string) => {
   }
 };
 
+export const discoverNewBusinesses = async (query: string) => {
+  const response = await ai.models.generateContent({
+    model: 'gemini-3-pro-preview',
+    contents: `Find 5 popular or new ${query} in Egypt (specifically Cairo/Alexandria/Giza). 
+    For each, provide: name, nameAr (Arabic name), category, address, and a likely trust score based on general online reputation.
+    Return as a JSON array of objects.`,
+    config: {
+      tools: [{ googleSearch: {} }],
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: Type.ARRAY,
+        items: {
+          type: Type.OBJECT,
+          properties: {
+            name: { type: Type.STRING },
+            nameAr: { type: Type.STRING },
+            category: { type: Type.STRING },
+            address: { type: Type.STRING },
+            trustScore: { type: Type.NUMBER }
+          },
+          required: ["name", "nameAr", "category", "address", "trustScore"]
+        }
+      }
+    }
+  });
+
+  try {
+    return JSON.parse(response.text);
+  } catch (e) {
+    console.error("AI Discovery failed", e);
+    return [];
+  }
+};
+
 export const analyzeSearchIntent = async (query: string, language: string) => {
-  const ai = getAI();
   const response = await ai.models.generateContent({
     model: 'gemini-3-flash-preview',
     contents: `The user searched for: "${query}" in ${language}. 
@@ -57,26 +90,6 @@ export const analyzeSearchIntent = async (query: string, language: string) => {
           category: { type: Type.STRING },
           priceLevel: { type: Type.STRING, description: 'low, medium, or high' },
           qualityReq: { type: Type.STRING, description: 'expert, basic, or generic' }
-        }
-      }
-    }
-  });
-  return JSON.parse(response.text);
-};
-
-export const checkFraudPatterns = async (reviews: any[]) => {
-  const ai = getAI();
-  const response = await ai.models.generateContent({
-    model: 'gemini-3-flash-preview',
-    contents: `Analyze these recent review patterns for fraud (Review Bursts): ${JSON.stringify(reviews)}. 
-    Is there suspicious activity? Return JSON with boolean 'isFlagged' and 'reason'.`,
-    config: {
-      responseMimeType: "application/json",
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          isFlagged: { type: Type.BOOLEAN },
-          reason: { type: Type.STRING }
         }
       }
     }

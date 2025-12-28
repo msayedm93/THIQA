@@ -5,11 +5,15 @@ export enum ScoutLevel {
   ELITE = 'Elite'
 }
 
+export type UserRole = 'USER' | 'ADMIN' | 'MERCHANT';
+export type OnboardingType = 'SCOUT' | 'PARTNER';
+
 export interface UserProfile {
   id: string;
   name: string;
   avatar: string;
   email: string;
+  role: UserRole;
   level: ScoutLevel;
   xp: number;
   verifications: number;
@@ -23,6 +27,8 @@ export interface Business {
   nameAr: string;
   category: string;
   categoryAr: string;
+  status: 'PENDING' | 'VERIFIED' | 'FLAGGED';
+  onboardingType: OnboardingType;
   trustScore: number;
   reliability: number;
   resolutionRate: number;
@@ -36,6 +42,8 @@ export interface Business {
   };
   hasVerifiedShield: boolean;
   recentComplaints: Complaint[];
+  addedBy?: string;
+  isPartner?: boolean; // Explicit flag for paying/verified partners
 }
 
 export interface Ticket {
@@ -60,6 +68,8 @@ export interface CommunityPost {
   tag?: string;
   businessMentioned?: string;
   timestamp: string;
+  vouchCount: number;
+  flagCount: number;
 }
 
 export interface Complaint {

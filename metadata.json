@@ -3,6 +3,7 @@
   "description": "A high-integrity social verification platform for businesses featuring AI-powered receipt OCR, GPS geo-fencing, and a gamified peer-audit system.",
   "requestFramePermissions": [
     "camera",
-    "geolocation"
+    "geolocation",
+    "microphone"
   ]
 }
