@@ -17,7 +17,12 @@ export const DB = {
       localStorage.setItem(KEYS.BUSINESSES, JSON.stringify(MOCK_BUSINESSES));
       return MOCK_BUSINESSES;
     }
-    return JSON.parse(stored);
+    try {
+      return JSON.parse(stored);
+    } catch (e) {
+      console.error("Failed to parse businesses from storage", e);
+      return MOCK_BUSINESSES;
+    }
   },
   
   saveBusiness: (biz: Business) => {
@@ -34,7 +39,12 @@ export const DB = {
       localStorage.setItem(KEYS.TICKETS, JSON.stringify(MOCK_TICKETS));
       return MOCK_TICKETS;
     }
-    return JSON.parse(stored);
+    try {
+      return JSON.parse(stored);
+    } catch (e) {
+      console.error("Failed to parse tickets from storage", e);
+      return MOCK_TICKETS;
+    }
   },
 
   saveTicket: (ticket: Ticket) => {
@@ -51,7 +61,12 @@ export const DB = {
       localStorage.setItem(KEYS.POSTS, JSON.stringify(MOCK_POSTS));
       return MOCK_POSTS;
     }
-    return JSON.parse(stored);
+    try {
+      return JSON.parse(stored);
+    } catch (e) {
+      console.error("Failed to parse posts from storage", e);
+      return MOCK_POSTS;
+    }
   },
 
   savePost: (post: CommunityPost) => {
